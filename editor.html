@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON Translation Editor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        body.tab {
+            background-color: #89AEF0;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+        h1.disk {
+            background-color: #34495e;
+            color: white;
+            border-radius: 8px;
+        }
+
+        h1.tab {
+            color: 2c3e50;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-success {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #219a52;
+        }
+
+        .btn-warning {
+            background-color: #f39c12;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background-color: #d68910;
+        }
+
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .languages-info {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .languages-info h3 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+        }
+
+        .language-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .language-tag {
+            background: #ecf0f1;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .add-language-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .add-language-form input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            width: 150px;
+        }
+
+        .add-language-form input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        #editor {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .entry-section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #34495e;
+            color: white;
+        }
+
+        .entry-key {
+            font-weight: 600;
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .entry-content {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .language-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .language-field label {
+            font-weight: 500;
+            color: #555;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .language-field textarea {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .language-field textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+
+        .empty-state h2 {
+            margin-bottom: 10px;
+            color: #666;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .modal h3 {
+            margin: 0 0 20px 0;
+            color: #2c3e50;
+        }
+
+        .modal input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .modal input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: #27ae60;
+            color: white;
+            border-radius: 5px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .notification.error {
+            background: #e74c3c;
+        }
+
+        button.format {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .selected button.format {
+            opacity: 1;
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>JSON Translation Editor</h1>
+
+    <div class="toolbar">
+        <input type="file" id="fileInput" accept=".json, .js">
+        <button class="btn-primary" onclick="document.getElementById('fileInput').click()">Open JSON File</button>
+        <button class="btn-success" onclick="addNewKey()">Add New Key</button>
+        <button class="btn-warning" onclick="exportJson()">Export JSON</button>
+        <fieldset>
+            <input type="checkbox" id="chk-sort" name="chk-sort">
+            <label for="chk-sort">Sort on export</label>
+        </fieldset>
+    </div>
+    <div id="loadData" class="toolbar" style="display: none;">
+        <span>Load data from:</span>
+        <div id="buttonbar" class="toolbar">
+            <button class="btn-primary">toto</button>
+            <button class="btn-primary">toto</button>
+            <button class="btn-primary">toto</button>
+        </div>
+    </div>
+
+    <div id="languagesInfo" class="languages-info" style="display: none;">
+        <h3>Detected Languages</h3>
+        <div id="languageTags" class="language-tags"></div>
+        <div class="add-language-form">
+            <input type="text" id="newLanguageInput" placeholder="Language code (e.g., es)">
+            <button class="btn-primary btn-small" onclick="addLanguage()">Add Language</button>
+        </div>
+    </div>
+
+    <div id="editor">
+        <div class="empty-state">
+            <h2>No file loaded</h2>
+            <p>Click "Open JSON File" to load a translation file</p>
+        </div>
+    </div>
+
+    <div id="addKeyModal" class="modal-overlay">
+        <div class="modal">
+            <h3>Add New Translation Key</h3>
+            <input type="text" id="newKeyInput" placeholder="Enter key name (e.g., greeting)">
+            <div class="modal-buttons">
+                <button class="btn-danger" onclick="closeModal()">Cancel</button>
+                <button class="btn-success" onclick="confirmAddKey()">Add Key</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // This is to load translations directly from a parent webpage
+        window.addEventListener("message", (event) => {
+            if (event.origin !== window.origin ) {
+                console.log("Messages from " + event.origin + " are not allowed.");
+                return;
+            }
+            let databar = document.getElementById('loadData');
+            let buttonbar = document.getElementById('buttonbar');
+
+            // Add the content to the array and show the button bar
+            incoming.unshift(event.data);
+            incoming.splice(incomingSize);
+            databar.style.display = "block";
+
+            // Draw the buttons for each file in the array
+            buttonbar.innerHTML = "";
+            incoming.forEach((msg, index)=>{
+                let btn = document.createElement("button");
+                btn.innerText = msg.filename;
+                btn.setAttribute("data-index", index);
+                btn.classList.add("btn-primary");
+                btn.onclick = loadData;
+                buttonbar.appendChild(btn);
+            });
+        });
+
+        // Selected text (event object)
+        let selected = null;
+        let data = {};
+        let languages = [];
+        var notSaved = false;
+        let filename = 'translations.json';
+        let startString;
+        let endString;
+
+        // Incoming file management
+        let incomingSize = 6; // Limit the number of buttons
+        let incoming = [];    // Keep the incoming file content in an array
+
+        document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+
+        document.getElementById('newKeyInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') confirmAddKey();
+        });
+
+        document.getElementById('newLanguageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addLanguage();
+        });
+
+        window.addEventListener("beforeunload", (event) => {
+            if (notSaved !== false) {
+                event.preventDefault();
+                event.returnValue = false
+            }
+        })
+
+        function handleUpdated(event){
+            notSaved = true;
+            console.log("updated");
+        }
+
+        /* Puts the latest selection between tags */
+        function format(tag){
+            if (!selected){
+                return;
+            };
+            selected.target.value =
+                selected.target.value.substring(
+                    0,
+                    selected.target.selectionStart,
+                ) +
+                "<" + tag + ">" +
+                selected.target.value.substring(
+                    selected.target.selectionStart,
+                    selected.target.selectionEnd,
+                ) +
+                "</" + tag + ">" +
+                selected.target.value.substring(
+                    selected.target.selectionEnd,
+                );
+            selected.target.parentElement.parentElement.parentElement.classList.remove("selected");
+            // update the data of the textarea
+            updateValue(selected.target);
+            selected = null;
+        }
+
+        /* Puts the selection in a temporary variable */
+        function handleSelected(event){
+            // remove the selected class to the former container div
+            if(selected){
+                selected.target.parentElement.parentElement.parentElement.classList.remove("selected");
+            }
+            // Update selection and add the class to the current container div
+            selected = event;
+            selected.target.parentElement.parentElement.parentElement.classList.add("selected");
+        }
+
+        function loadData(ev) {
+            console.log(incoming[ev.currentTarget.dataset.index]);
+            try {
+                data = incoming[ev.currentTarget.dataset.index].content;
+                detectLanguages();
+                renderEditor();
+                showNotification('File loaded successfully!');
+                document.querySelector('h1').innerText = incoming[ev.currentTarget.dataset.index].filename + " from parent tab";
+                document.querySelector('h1').className = "tab";
+                document.querySelector('body').className = "tab";
+                filename = incoming[ev.currentTarget.dataset.index].filename;
+            } catch (error) {
+                showNotification('Error parsing JSON file: ' + error.message, true);
+                console.error(error);
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+
+            document.querySelector('h1').innerText = file.name + " from disk";
+            document.querySelector('h1').className = "disk";
+            document.querySelector('body').className = "disk";
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    // For external app we use a JS file, then we try to crop it to keep the JSON content
+                    // The JS file has to use the strict JSON format to be parsed properly
+                    let content = e.target.result;
+                    let start = content.indexOf('{');
+                    let end = content.lastIndexOf('}');
+                    startString = content.substring(0,start);
+                    endString = content.substring(end+1);
+                    content = content.substring(start,end+1);
+                    // Now we parse the (cropped) string
+                    data = JSON.parse(content);
+                    detectLanguages();
+                    renderEditor();
+                    showNotification('File loaded successfully!');
+                    filename = file.name;
+                } catch (error) {
+                    showNotification('Error parsing JSON file: ' + error.message, true);
+                    console.error(error.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function detectLanguages() {
+            const langSet = new Set();
+            for (const key in data) {
+                if (typeof data[key] === 'object' && data[key] !== null) {
+                    Object.keys(data[key]).forEach(lang => langSet.add(lang));
+                }
+            }
+            languages = Array.from(langSet).sort();
+            renderLanguages();
+        }
+
+        function renderLanguages() {
+            const container = document.getElementById('languageTags');
+            const infoSection = document.getElementById('languagesInfo');
+
+            if (languages.length === 0) {
+                infoSection.style.display = 'none';
+                return;
+            }
+
+            infoSection.style.display = 'block';
+            container.innerHTML = languages.map(lang =>
+                `<span class="language-tag">${lang.toUpperCase()}</span>`
+            ).join('');
+        }
+
+        function renderEditor() {
+            const editor = document.getElementById('editor');
+            const keys = Object.keys(data);
+
+            if (keys.length === 0) {
+                editor.innerHTML = `
+                    <div class="empty-state">
+                        <h2>No translation keys</h2>
+                        <p>Click "Add New Key" to create your first translation entry</p>
+                    </div>
+                `;
+                return;
+            }
+
+            editor.innerHTML = keys.map(key => `
+                <div class="entry-section" data-key="${escapeHtml(key)}">
+                    <div class="entry-header">
+                        <span class="entry-key">${escapeHtml(key)}</span>
+                        <span>
+                            <button class="btn-small format" onclick="format('b')">Bold</button>
+                            <button class="btn-small format" onclick="format('i')">Italic</button>
+                        </span>
+                        <span>
+                            <button class="btn-small" onclick="copyKey('${escapeJs(key)}')">Copy</button>
+                            <button class="btn-small" onclick="pasteKey('${escapeJs(key)}')">Paste</button>
+                        </span>
+                        <button class="btn-danger btn-small" onclick="removeKey('${escapeJs(key)}')">Remove</button>
+                    </div>
+                    <div class="entry-content">
+                        ${languages.map(lang => `
+                            <div class="language-field">
+                                <label>${lang.toUpperCase()}</label>
+                                <textarea
+                                    data-key="${escapeHtml(key)}"
+                                    data-lang="${escapeHtml(lang)}"
+                                    onchange="updateValue(this)"
+                                    onkeypress="handleUpdated(this)"
+                                    onpaste="handleUpdated(this)"
+                                    onselect="handleSelected(event)"
+                                >${data[key]?.[lang] || ''}</textarea>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            if (typeof str !== 'string') return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function escapeJs(str) {
+            return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        function updateValue(textarea) {
+            const key = textarea.dataset.key;
+            const lang = textarea.dataset.lang;
+            if (!data[key]) data[key] = {};
+            data[key][lang] = textarea.value;
+            notSaved = true;
+        }
+
+        function addNewKey() {
+            document.getElementById('addKeyModal').classList.add('active');
+            document.getElementById('newKeyInput').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('addKeyModal').classList.remove('active');
+            document.getElementById('newKeyInput').value = '';
+        }
+
+        function confirmAddKey() {
+            const input = document.getElementById('newKeyInput');
+            const key = input.value.trim();
+
+            if (!key) {
+                showNotification('Please enter a key name', true);
+                return;
+            }
+
+            if (data[key]) {
+                showNotification('Key already exists', true);
+                return;
+            }
+
+            data[key] = {};
+            languages.forEach(lang => {
+                data[key][lang] = '';
+            });
+
+            closeModal();
+            renderEditor();
+            showNotification(`Key "${key}" added successfully!`);
+            notSaved = true;
+        }
+
+        function removeKey(key) {
+            if (confirm(`Are you sure you want to remove "${key}"?`)) {
+                delete data[key];
+                renderEditor();
+                showNotification(`Key "${key}" removed`);
+                notSaved = true;
+            }
+        }
+
+        function copyKey(key) {
+            console.log(data[key]);
+            navigator.clipboard.writeText(JSON.stringify(data[key]));
+            showNotification(`Key "${key}" copied to clipboard`);
+        }
+
+        function pasteKey(key) {
+            let value = prompt(`Paste the JSON for "${key}".`, JSON.stringify(data[key]));
+            if (value) {
+                try {
+                    data[key] = JSON.parse(value);
+                    renderEditor();
+                    showNotification(`Key "${key}" updated`);
+                    notSaved = true;
+                } catch(e){
+                    console.error(e);
+                    showNotification(`Unable to parse the data`);
+                }
+            }
+        }
+
+        function addLanguage() {
+            const input = document.getElementById('newLanguageInput');
+            const lang = input.value.trim().toLowerCase();
+
+            if (!lang) {
+                showNotification('Please enter a language code', true);
+                return;
+            }
+
+            if (languages.includes(lang)) {
+                showNotification('Language already exists', true);
+                return;
+            }
+
+            languages.push(lang);
+            languages.sort();
+
+            for (const key in data) {
+                if (typeof data[key] === 'object' && data[key] !== null) {
+                    data[key][lang] = '';
+                }
+            }
+
+            input.value = '';
+            renderLanguages();
+            renderEditor();
+            showNotification(`Language "${lang.toUpperCase()}" added to all keys!`);
+            notSaved = true;
+        }
+
+        function exportJson() {
+            if (Object.keys(data).length === 0) {
+                showNotification('No data to export', true);
+                return;
+            }
+
+            var sortedData = {};
+            optionSort = document.getElementById("chk-sort")?.checked;
+            console.log(optionSort);
+            if (optionSort === true){
+                Object.keys(data).sort().forEach(key => {
+                    sortedData[key] = {};
+                    languages.forEach(lang => {
+                        if (data[key]?.[lang] !== undefined) {
+                            sortedData[key][lang] = data[key][lang];
+                        }
+                    });
+                });
+            } else {
+                sortedData = data;
+            }
+
+            if (!startString){
+                startString = "";
+            }
+            if (!endString){
+                endString = "";
+            }
+            const jsonString = startString + JSON.stringify(sortedData, null, 2) + endString;
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename ? filename : "translations.json";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showNotification('JSON exported successfully!');
+            notSaved = false;
+        }
+
+        function showNotification(message, isError = false) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification' + (isError ? ' error' : '');
+            notification.classList.add('show');
+
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

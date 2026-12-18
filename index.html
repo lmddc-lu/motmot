@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Motmot</title>
+<script type="module">
+  import { Motmot } from "./motmot.js";
+
+  // JSON variant:
+  const motmot = new Motmot({}, { lang: "fr" });
+  // Choose a name for the special HTML tag.
+  // This must comply with the naming rules for custom HTML elements.
+  motmot.define("mot-mot");
+  // Load the translations
+  await motmot.load("text.json");
+
+  // Other variant: you can use the text from a JS object
+  //~ import content from "./content.js";
+  //~ const motmot = new Motmot(content, { lang: "fr" });
+  //~ motmot.define("mot-mot");
+
+  document.querySelector("#lang").addEventListener("change", (ev) => {
+    motmot.lang = ev.target.value;
+  });
+
+  // Print missing strings in the browser console: copy them into the dictionary, then translate them
+  console.log(JSON.stringify(motmot.missing, null, 2));
+
+  // This function opens the translation editor in a new window then send the translation dictionary to it
+  window.editor = null; // The editor's window
+  export function openEditor(){
+    window.editor = window.open("/editor.html");
+    setTimeout(()=>{
+      // We concatenate the original dictionary with the missing strings
+      var strings = motmot.getStrings();
+      strings = {...strings, ...motmot.missing}
+      // We send the file to the editor
+      edit(strings, 'text.json');
+    }, 200);
+  }
+
+  // To access the function from the page
+  window.openEditor = openEditor;
+
+</script>
+<script>
+  // If the editor is open, it will launch the translation in it
+  function edit(content, filename="unknow"){
+    console.log(editor);
+    if (!editor || editor.closed) return;
+    try {
+      console.log(content);
+      editor.postMessage(
+        {
+          content: content,
+          filename: filename,
+        },
+        window.location,
+      );
+    } catch(e) {
+      console.log("editor is closed");
+    }
+  }
+</script>
+
+</head>
+<body>
+  <select id="lang">
+    <option disabled selected>Select language</option>
+    <option value="fr">Français</option>
+    <option value="en">English</option>
+    <option value="de">Deutsch</option>
+  </select>
+  <h1><mot-mot key="title">Motmot</mot-mot></h1>
+  <img src="bird.jpg">
+  <p><mot-mot key="description">Description</mot-mot></p>
+  <p>
+    <mot-mot key="copyright">This text is from <a href="https://en.wikipedia.org/wiki/Motmot"><i>Wikipedia, The Free Encyclopedia</i></a> project.</mot-mot>
+    The picture is from Stephen Turner, licensed under the Creative Commons Attribution-Share Alike 3.0 Unported license.
+  </p>
+  <button onclick="openEditor()">Edit</button>
+</body>
+</html>
